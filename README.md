@@ -42,6 +42,8 @@ HostelSync/
 │
 ├── .gitignore
 └── README.md
+
+
 ## 💡 Problem Statement
 
 Traditional hostel attendance management often relies on manual registers, which can be time-consuming, difficult to maintain, and prone to human errors.
