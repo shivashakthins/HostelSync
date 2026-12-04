@@ -42,3 +42,33 @@ HostelSync/
 │
 ├── .gitignore
 └── README.md
+## 💡 Problem Statement
+
+Traditional hostel attendance management often relies on manual registers, which can be time-consuming, difficult to maintain, and prone to human errors.
+
+HostelSync aims to solve these problems by providing a digital platform that simplifies attendance tracking, improves record management, and allows hostel administrators to monitor student attendance efficiently.
+
+## 🎯 Objectives
+
+- Eliminate manual attendance registers.
+- Simplify daily hostel attendance management.
+- Maintain accurate student attendance records.
+- Make attendance history easily accessible.
+- Improve efficiency and reduce administrative workload.
+
+## 🔮 Future Enhancements
+
+- Student login and personal attendance dashboard.
+- Automated low-attendance notifications.
+- Downloadable attendance reports.
+- Email/SMS notifications.
+- Role-based access control.
+- Mobile-friendly interface.
+
+## 👩‍💻 Contributors
+
+Developed as an academic project.
+
+## 📄 License
+
+This project is developed for educational purposes.
