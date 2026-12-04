@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Warden Login – HostelSync</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="auth-body warden-theme">
+  <div class="bg-orbs">
+    <div class="orb orb-1 purple"></div>
+    <div class="orb orb-2 purple"></div>
+  </div>
+
+  <div class="auth-container">
+    <a href="/" class="back-link">← Back to Home</a>
+    <div class="auth-card">
+      <div class="auth-card-header warden-header">
+        <div class="auth-icon">🛡️</div>
+        <h1 class="auth-title">Warden Login</h1>
+        <p class="auth-subtitle">Admin portal – Manage hostel records</p>
+      </div>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <form class="auth-form" method="POST" action="/warden/login">
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <div class="input-wrap">
+            <span class="input-icon">👤</span>
+            <input id="username" class="form-input" type="text" name="username"
+                   placeholder="Your username" required autocomplete="username"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">🔑</span>
+            <input id="password" class="form-input" type="password" name="password"
+                   placeholder="Admin password" required autocomplete="current-password"/>
+            <button type="button" class="toggle-pwd" onclick="togglePwd(this)">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="submit-btn warden-submit">Login →</button>
+      </form>
+
+      <div class="demo-hint">
+        <span class="hint-label">Demo credentials</span>
+        <div class="hint-creds"><code>admin</code> / <code>admin123</code></div>
+        <button class="fill-demo warden-fill" onclick="fillDemo()">Auto-fill</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function togglePwd(btn) {
+      const inp = document.getElementById('password');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+    }
+    function fillDemo() {
+      document.getElementById('username').value = 'admin';
+      document.getElementById('password').value = 'admin123';
+    }
+  </script>
+</body>
+</html>

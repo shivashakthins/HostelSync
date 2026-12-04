@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Student Dashboard – HostelSync</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="dashboard-body">
+
+  <!-- Sidebar -->
+  <aside class="sidebar student-sidebar">
+    <div class="sidebar-logo">
+      <span>🏠</span>
+      <div>
+        <div class="sidebar-brand">HostelSync</div>
+        <div class="sidebar-role">Student Portal</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#attendance-section" class="nav-item active" onclick="showSection('attendance')">
+        <span class="nav-icon">📋</span> My Attendance
+      </a>
+      <a href="#history-section" class="nav-item" onclick="showSection('history')">
+        <span class="nav-icon">📅</span> History
+      </a>
+      <a href="#profile-section" class="nav-item" onclick="showSection('profile')">
+        <span class="nav-icon">👤</span> My Profile
+      </a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar">{{ student.name[0] }}</div>
+      <div>
+        <div class="user-name">{{ student.name }}</div>
+        <div class="user-id">{{ student.student_id }}</div>
+      </div>
+    </div>
+    <a href="/student/logout" class="logout-btn">🚪 Logout</a>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div>
+        <h2 class="page-title">Good {% if now_hour < 12 %}Morning{% elif now_hour < 17 %}Afternoon{% else %}Evening{% endif %}, {{ student.name.split()[0] }}! 👋</h2>
+        <p class="page-sub">{{ today }} · Room {{ student.room_number }}</p>
+      </div>
+      <div class="topbar-right">
+        <div class="live-time" id="live-time"></div>
+      </div>
+    </div>
+
+    <!-- Attendance Section -->
+    <div id="section-attendance" class="content-section active">
+
+      <!-- Stat Cards -->
+      <div class="stats-grid four-col">
+        <div class="stat-card green-card">
+          <div class="sc-icon">🌅</div>
+          <div class="sc-label">Morning Sessions</div>
+          <div class="sc-value">{{ stats.morning_days or 0 }}</div>
+        </div>
+        <div class="stat-card blue-card">
+          <div class="sc-icon">🌙</div>
+          <div class="sc-label">Night Sessions</div>
+          <div class="sc-value">{{ stats.night_days or 0 }}</div>
+        </div>
+        <div class="stat-card orange-card">
+          <div class="sc-icon">🍳</div>
+          <div class="sc-label">Breakfast Had</div>
+          <div class="sc-value">{{ stats.morning_meals or 0 }}</div>
+        </div>
+        <div class="stat-card purple-card">
+          <div class="sc-icon">🍽️</div>
+          <div class="sc-label">Dinners Had</div>
+          <div class="sc-value">{{ stats.night_meals or 0 }}</div>
+        </div>
+      </div>
+
+      <!-- Mark Attendance Cards -->
+      <h3 class="section-heading">Mark Today's Attendance</h3>
+      <div class="mark-cards">
+
+        <!-- Morning -->
+        <div class="mark-card morning-mark-card {% if attendance and attendance.morning_present %}marked{% endif %}">
+          <div class="mark-card-bg"></div>
+          <div class="mark-header">
+            <div class="mark-icon">🌅</div>
+            <div>
+              <div class="mark-title">Morning Check-In</div>
+              <div class="mark-time-hint">Breakfast · 7:00 AM – 9:00 AM</div>
+            </div>
+          </div>
+          {% if attendance and attendance.morning_present %}
+            <div class="marked-badge">✅ Marked at {{ attendance.morning_time }}</div>
+            <div class="meal-status">
+              Meal: {% if attendance.morning_meal %}🍳 Opted In{% else %}❌ Skipped{% endif %}
+            </div>
+          {% else %}
+            <div class="meal-toggle-row">
+              <label class="meal-toggle-label">Include Breakfast?</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="morning-meal" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <button class="mark-btn morning-btn" id="morning-mark-btn"
+                    onclick="markAttendance('morning')">
+              Mark Morning Attendance
+            </button>
+          {% endif %}
+        </div>
+
+        <!-- Night -->
+        <div class="mark-card night-mark-card {% if attendance and attendance.night_present %}marked{% endif %}">
+          <div class="mark-card-bg"></div>
+          <div class="mark-header">
+            <div class="mark-icon">🌙</div>
+            <div>
+              <div class="mark-title">Night Check-In</div>
+              <div class="mark-time-hint">Dinner · 7:00 PM – 9:00 PM</div>
+            </div>
+          </div>
+          {% if attendance and attendance.night_present %}
+            <div class="marked-badge">✅ Marked at {{ attendance.night_time }}</div>
+            <div class="meal-status">
+              Meal: {% if attendance.night_meal %}🍽️ Opted In{% else %}❌ Skipped{% endif %}
+            </div>
+          {% else %}
+            <div class="meal-toggle-row">
+              <label class="meal-toggle-label">Include Dinner?</label>
+              <label class="toggle-switch">
+                <input type="checkbox" id="night-meal" checked/>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <button class="mark-btn night-btn" id="night-mark-btn"
+                    onclick="markAttendance('night')">
+              Mark Night Attendance
+            </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <!-- History Section -->
+    <div id="section-history" class="content-section">
+      <h3 class="section-heading">Recent Attendance (Last 7 Days)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Morning</th>
+              <th>Breakfast</th>
+              <th>Night</th>
+              <th>Dinner</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+            <tr>
+              <td><span class="date-badge">{{ r.date }}</span></td>
+              <td>
+                <span class="pill {% if r.morning_present %}pill-green{% else %}pill-red{% endif %}">
+                  {% if r.morning_present %}Present{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="pill {% if r.morning_meal %}pill-blue{% else %}pill-gray{% endif %}">
+                  {% if r.morning_meal %}Had Meal{% else %}Skipped{% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="pill {% if r.night_present %}pill-green{% else %}pill-red{% endif %}">
+                  {% if r.night_present %}Present{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="pill {% if r.night_meal %}pill-blue{% else %}pill-gray{% endif %}">
+                  {% if r.night_meal %}Had Meal{% else %}Skipped{% endif %}
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="empty-cell">No attendance records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Profile Section -->
+    <div id="section-profile" class="content-section">
+      <h3 class="section-heading">My Profile</h3>
+      <div class="profile-card">
+        <div class="profile-avatar-large">{{ student.name[0] }}</div>
+        <div class="profile-details">
+          <div class="profile-name">{{ student.name }}</div>
+          <div class="profile-grid">
+            <div class="profile-item">
+              <span class="pi-label">Student ID</span>
+              <span class="pi-value">{{ student.student_id }}</span>
+            </div>
+            <div class="profile-item">
+              <span class="pi-label">Email</span>
+              <span class="pi-value">{{ student.email }}</span>
+            </div>
+            <div class="profile-item">
+              <span class="pi-label">Phone</span>
+              <span class="pi-value">{{ student.phone or '—' }}</span>
+            </div>
+            <div class="profile-item">
+              <span class="pi-label">Room Number</span>
+              <span class="pi-value">{{ student.room_number or '—' }}</span>
+            </div>
+            <div class="profile-item">
+              <span class="pi-label">Department</span>
+              <span class="pi-value">{{ student.department or '—' }}</span>
+            </div>
+            <div class="profile-item">
+              <span class="pi-label">Year</span>
+              <span class="pi-value">{{ student.year or '—' }}</span>
+            </div>
+            <div class="profile-item">
+              <span class="pi-label">Joined</span>
+              <span class="pi-value">{{ student.joined_date }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/student.js') }}"></script>
+</body>
+</html>

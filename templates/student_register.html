@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Student Registration – HostelSync</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <style>
+    /* ── Registration-specific overrides ── */
+    .reg-card {
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 40px 36px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(20px);
+    }
+    .reg-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 540px) { .reg-grid { grid-template-columns: 1fr; } }
+    .full-col { grid-column: 1 / -1; }
+    .reg-steps {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; margin-bottom: 28px;
+    }
+    .step-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--border-light);
+      transition: background 0.3s;
+    }
+    .step-dot.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .strength-bar-wrap {
+      height: 4px; border-radius: 2px;
+      background: rgba(255,255,255,0.08);
+      margin-top: 6px; overflow: hidden;
+    }
+    .strength-bar {
+      height: 100%; border-radius: 2px;
+      width: 0%; transition: width 0.4s, background 0.4s;
+    }
+    .strength-label { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; }
+    .reg-card .form-input { padding: 12px 14px; }
+    select.form-input { padding: 11px 14px; }
+    .source-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(6,182,212,0.12); border: 1px solid rgba(6,182,212,0.3);
+      color: var(--cyan); padding: 5px 12px; border-radius: 20px;
+      font-size: 0.75rem; font-weight: 600; margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body class="auth-body student-theme">
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <div class="auth-container" style="max-width:600px">
+    <a href="/student/login" class="back-link">← Back to Login</a>
+
+    <div class="reg-card">
+      <!-- Header -->
+      <div class="auth-card-header student-header">
+        <div class="auth-icon">📝</div>
+        <h1 class="auth-title">New Student Registration</h1>
+        <p class="auth-subtitle">Create your hostel account to mark attendance & meals</p>
+      </div>
+
+      <div style="text-align:center;">
+        <span class="source-badge">✦ Self-Registration Portal</span>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+
+      <!-- Registration Form -->
+      <form method="POST" action="/student/register" id="reg-form">
+        <div class="reg-grid">
+
+          <!-- Student ID -->
+          <div class="form-group">
+            <label class="form-label">Student ID <span style="color:var(--red)">*</span></label>
+            <input id="f-sid" class="form-input" type="text" name="student_id"
+                   placeholder="e.g. STU010"
+                   value="{{ form.get('student_id','') }}"
+                   required autocomplete="off"
+                   oninput="this.value = this.value.toUpperCase()"/>
+            <div class="strength-label" id="sid-hint"></div>
+          </div>
+
+          <!-- Full Name -->
+          <div class="form-group">
+            <label class="form-label">Full Name <span style="color:var(--red)">*</span></label>
+            <input id="f-name" class="form-input" type="text" name="name"
+                   placeholder="Your full name"
+                   value="{{ form.get('name','') }}"
+                   required/>
+          </div>
+
+          <!-- Email -->
+          <div class="form-group">
+            <label class="form-label">Email Address <span style="color:var(--red)">*</span></label>
+            <input id="f-email" class="form-input" type="email" name="email"
+                   placeholder="your@email.com"
+                   value="{{ form.get('email','') }}"
+                   required/>
+          </div>
+
+          <!-- Phone -->
+          <div class="form-group">
+            <label class="form-label">Phone Number</label>
+            <input class="form-input" type="tel" name="phone"
+                   placeholder="10-digit number"
+                   value="{{ form.get('phone','') }}"
+                   maxlength="15"/>
+          </div>
+
+          <!-- Room Number -->
+          <div class="form-group">
+            <label class="form-label">Room Number</label>
+            <input class="form-input" type="text" name="room_number"
+                   placeholder="e.g. A-101"
+                   value="{{ form.get('room_number','') }}"/>
+          </div>
+
+          <!-- Department -->
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <select class="form-input" name="department">
+              <option value="">Select Department</option>
+              {% for dept in ['Computer Science','Electronics','Mechanical','Civil','Electrical','Chemical','Information Technology','Biotechnology','Other'] %}
+                <option value="{{ dept }}" {% if form.get('department') == dept %}selected{% endif %}>{{ dept }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Year -->
+          <div class="form-group">
+            <label class="form-label">Year of Study</label>
+            <select class="form-input" name="year">
+              <option value="">Select Year</option>
+              {% for y in ['1st Year','2nd Year','3rd Year','4th Year'] %}
+                <option value="{{ y }}" {% if form.get('year') == y %}selected{% endif %}>{{ y }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Password -->
+          <div class="form-group">
+            <label class="form-label">Password <span style="color:var(--red)">*</span></label>
+            <div class="input-wrap" style="display:block">
+              <input id="f-pwd" class="form-input" type="password" name="password"
+                     placeholder="Min. 6 characters"
+                     required oninput="checkStrength(this.value)"/>
+              <div class="strength-bar-wrap">
+                <div class="strength-bar" id="strength-bar"></div>
+              </div>
+              <div class="strength-label" id="strength-label">—</div>
+            </div>
+          </div>
+
+          <!-- Confirm Password -->
+          <div class="form-group">
+            <label class="form-label">Confirm Password <span style="color:var(--red)">*</span></label>
+            <input id="f-cpwd" class="form-input" type="password" name="confirm_password"
+                   placeholder="Repeat password"
+                   required oninput="checkMatch()"/>
+            <div class="strength-label" id="match-label"></div>
+          </div>
+
+          <!-- Submit -->
+          <div class="form-group full-col">
+            <button type="submit" class="submit-btn student-submit" id="reg-btn">
+              Create My Account →
+            </button>
+          </div>
+
+        </div><!-- /reg-grid -->
+      </form>
+
+      <!-- Login Link -->
+      <div style="text-align:center; margin-top:18px;">
+        <p style="font-size:0.85rem; color:var(--text-muted);">
+          Already have an account?
+          <a href="/student/login" style="color:var(--cyan); font-weight:600; text-decoration:none;">Login here →</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── Password Strength ──────────────────────────────────────
+    function checkStrength(val) {
+      const bar   = document.getElementById('strength-bar');
+      const label = document.getElementById('strength-label');
+      let score = 0;
+      if (val.length >= 6)  score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+
+      const levels = [
+        { pct: '0%',   color: 'transparent', text: '—' },
+        { pct: '25%',  color: '#ef4444',     text: 'Weak' },
+        { pct: '50%',  color: '#f59e0b',     text: 'Fair' },
+        { pct: '75%',  color: '#06b6d4',     text: 'Strong' },
+        { pct: '100%', color: '#10b981',     text: 'Very Strong' },
+      ];
+      const lvl = levels[Math.min(score, 4)];
+      bar.style.width      = lvl.pct;
+      bar.style.background = lvl.color;
+      label.textContent    = val.length ? lvl.text : '—';
+      label.style.color    = lvl.color;
+      checkMatch();
+    }
+
+    // ── Password Match ─────────────────────────────────────────
+    function checkMatch() {
+      const pwd  = document.getElementById('f-pwd').value;
+      const cpwd = document.getElementById('f-cpwd').value;
+      const lbl  = document.getElementById('match-label');
+      if (!cpwd) { lbl.textContent = ''; return; }
+      if (pwd === cpwd) {
+        lbl.textContent = '✓ Passwords match';
+        lbl.style.color = '#10b981';
+      } else {
+        lbl.textContent = '✗ Passwords do not match';
+        lbl.style.color = '#ef4444';
+      }
+    }
+
+    // ── Student ID hint ────────────────────────────────────────
+    document.getElementById('f-sid').addEventListener('input', function() {
+      const hint = document.getElementById('sid-hint');
+      const val  = this.value;
+      if (val && !/^[A-Z]{2,5}\d{3,6}$/.test(val)) {
+        hint.textContent = 'Format: letters + digits (e.g. STU010)';
+        hint.style.color = '#f59e0b';
+      } else if (val) {
+        hint.textContent = '✓ Looks good';
+        hint.style.color = '#10b981';
+      } else {
+        hint.textContent = '';
+      }
+    });
+
+    // ── Form submit guard ──────────────────────────────────────
+    document.getElementById('reg-form').addEventListener('submit', function(e) {
+      const pwd  = document.getElementById('f-pwd').value;
+      const cpwd = document.getElementById('f-cpwd').value;
+      if (pwd !== cpwd) {
+        e.preventDefault();
+        document.getElementById('match-label').textContent = '✗ Passwords do not match';
+        document.getElementById('match-label').style.color = '#ef4444';
+        return;
+      }
+      const btn = document.getElementById('reg-btn');
+      btn.textContent = 'Registering…';
+      btn.disabled = true;
+    });
+  </script>
+</body>
+</html>

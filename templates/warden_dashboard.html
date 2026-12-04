@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Warden Dashboard – HostelSync</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="dashboard-body warden-dashboard">
+
+  <!-- Sidebar -->
+  <aside class="sidebar warden-sidebar">
+    <div class="sidebar-logo">
+      <span>🏠</span>
+      <div>
+        <div class="sidebar-brand">HostelSync</div>
+        <div class="sidebar-role">Warden Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" onclick="showSection('overview', this)">
+        <span class="nav-icon">📊</span> Overview
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('students', this)">
+        <span class="nav-icon">👥</span> Students
+      </a>
+      <a href="/warden/reports" class="nav-item">
+        <span class="nav-icon">📃</span> Reports
+      </a>
+      <a href="#" class="nav-item" onclick="showSection('new-reg', this)" id="nav-new-reg">
+        <span class="nav-icon">🆕</span> New Registrations
+        <span class="notif-badge" id="notif-badge" style="display:none">0</span>
+      </a>
+    </nav>
+    <div class="sidebar-user">
+      <div class="user-avatar warden-av">W</div>
+      <div>
+        <div class="user-name">{{ warden_name }}</div>
+        <div class="user-id">Administrator</div>
+      </div>
+    </div>
+    <a href="/warden/logout" class="logout-btn">🚪 Logout</a>
+  </aside>
+
+  <main class="main-content">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div>
+        <h2 class="page-title">Warden Dashboard 🛡️</h2>
+        <p class="page-sub">{{ today }} · Real-time hostel overview</p>
+      </div>
+      <div class="topbar-right">
+        <div class="live-time" id="live-time"></div>
+      </div>
+    </div>
+
+    <!-- OVERVIEW SECTION -->
+    <div id="section-overview" class="content-section active">
+
+      <!-- KPI Cards -->
+      <div class="stats-grid four-col">
+        <div class="stat-card blue-card">
+          <div class="sc-icon">👥</div>
+          <div class="sc-label">Total Students</div>
+          <div class="sc-value" id="kpi-total">{{ total_students }}</div>
+        </div>
+        <div class="stat-card green-card">
+          <div class="sc-icon">🌅</div>
+          <div class="sc-label">Morning Present</div>
+          <div class="sc-value" id="kpi-morning-att">{{ today_morning }}</div>
+        </div>
+        <div class="stat-card orange-card">
+          <div class="sc-icon">🌙</div>
+          <div class="sc-label">Night Present</div>
+          <div class="sc-value" id="kpi-night-att">{{ today_night }}</div>
+        </div>
+        <div class="stat-card purple-card">
+          <div class="sc-icon">🍽️</div>
+          <div class="sc-label">Tonight Meals</div>
+          <div class="sc-value" id="kpi-night-meals">{{ night_meals }}</div>
+        </div>
+      </div>
+
+      <!-- Meal Head Count Banner -->
+      <div class="meal-banner">
+        <div class="meal-banner-item morning-banner">
+          <div class="meal-b-icon">🍳</div>
+          <div>
+            <div class="meal-b-label">Today's Breakfast Count</div>
+            <div class="meal-b-count" id="banner-morning">{{ morning_meals }}</div>
+          </div>
+        </div>
+        <div class="meal-banner-divider"></div>
+        <div class="meal-banner-item night-banner">
+          <div class="meal-b-icon">🌙</div>
+          <div>
+            <div class="meal-b-label">Today's Dinner Count</div>
+            <div class="meal-b-count" id="banner-night">{{ night_meals }}</div>
+          </div>
+        </div>
+        <button class="refresh-btn" onclick="refreshHeadcount()">🔄 Refresh</button>
+      </div>
+
+      <!-- Chart -->
+      <div class="chart-wrap">
+        <h3 class="section-heading">7-Day Meal Head Count</h3>
+        <canvas id="mealChart" height="100"></canvas>
+      </div>
+
+      <!-- Today's Attendance Table -->
+      <h3 class="section-heading">Today's Attendance Status</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>ID</th>
+              <th>Room</th>
+              <th>Dept</th>
+              <th>Morning</th>
+              <th>Breakfast</th>
+              <th>Night</th>
+              <th>Dinner</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in today_records %}
+            <tr>
+              <td><strong>{{ r.name }}</strong></td>
+              <td><span class="id-badge">{{ r.student_id }}</span></td>
+              <td>{{ r.room_number or '—' }}</td>
+              <td>{{ r.department or '—' }}</td>
+              <td>
+                <span class="pill {% if r.morning_present %}pill-green{% else %}pill-red{% endif %}">
+                  {% if r.morning_present %}✓ {{ r.morning_time }}{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="pill {% if r.morning_meal %}pill-blue{% else %}pill-gray{% endif %}">
+                  {% if r.morning_meal %}Had{% else %}—{% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="pill {% if r.night_present %}pill-green{% else %}pill-red{% endif %}">
+                  {% if r.night_present %}✓ {{ r.night_time }}{% else %}Absent{% endif %}
+                </span>
+              </td>
+              <td>
+                <span class="pill {% if r.night_meal %}pill-blue{% else %}pill-gray{% endif %}">
+                  {% if r.night_meal %}Had{% else %}—{% endif %}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- STUDENTS SECTION -->
+    <div id="section-students" class="content-section">
+      <div class="section-header-row">
+        <h3 class="section-heading">Student Management</h3>
+        <button class="add-btn" onclick="openAddModal()">+ Add Student</button>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table" id="students-table">
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Room</th>
+              <th>Dept</th>
+              <th>Year</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+            <tr id="row-{{ s.student_id }}">
+              <td><span class="id-badge">{{ s.student_id }}</span></td>
+              <td><strong>{{ s.name }}</strong></td>
+              <td>{{ s.email }}</td>
+              <td>{{ s.phone or '—' }}</td>
+              <td>{{ s.room_number or '—' }}</td>
+              <td>{{ s.department or '—' }}</td>
+              <td>{{ s.year or '—' }}</td>
+              <td class="action-cell">
+                <button class="action-btn edit-btn"
+                  onclick="openEditModal('{{ s.student_id }}','{{ s.name }}','{{ s.email }}','{{ s.phone or '' }}','{{ s.room_number or '' }}','{{ s.department or '' }}','{{ s.year or '' }}')">
+                  ✏️
+                </button>
+                <button class="action-btn del-btn"
+                  onclick="deleteStudent('{{ s.student_id }}','{{ s.name }}')">
+                  🗑️
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- NEW REGISTRATIONS SECTION -->
+    <div id="section-new-reg" class="content-section">
+      <div class="section-header-row">
+        <h3 class="section-heading" style="margin-bottom:0">
+          🆕 Student Self-Registrations
+        </h3>
+        <button class="refresh-btn" onclick="loadNewStudents()">🔄 Refresh</button>
+      </div>
+      <p style="color:var(--text-muted); font-size:0.83rem; margin-bottom:20px; margin-top:6px;">
+        Students who registered through the Student Portal. All details are live from the database.
+      </p>
+
+      <!-- Alert banner when there are new students -->
+      <div id="new-reg-alert" class="new-reg-alert" style="display:none">
+        <span class="new-reg-alert-icon">🔔</span>
+        <div>
+          <strong id="new-reg-count">0</strong> new student(s) have registered via the Student Portal.
+          <span style="color:var(--text-muted); font-size:0.8rem;">All are immediately active and can mark attendance.</span>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="new-students-table-wrap">
+        <table class="data-table" id="new-students-table">
+          <thead>
+            <tr>
+              <th>Student ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Room</th>
+              <th>Dept</th>
+              <th>Year</th>
+              <th>Registered On</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody id="new-students-tbody">
+            <tr><td colspan="9" class="empty-cell">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Add Student Modal -->
+  <div id="add-modal" class="modal-overlay" onclick="closeModal('add-modal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>➕ Add New Student</h3>
+        <button class="modal-close" onclick="closeModal('add-modal')">✕</button>
+      </div>
+      <form id="add-form" class="modal-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Student ID *</label>
+            <input class="form-input" name="student_id" placeholder="e.g. STU010" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input class="form-input" name="name" placeholder="Full name" required/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Email *</label>
+            <input class="form-input" type="email" name="email" placeholder="Email address" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input class="form-input" name="phone" placeholder="Phone number"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Room Number</label>
+            <input class="form-input" name="room" placeholder="e.g. A-101"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <input class="form-input" name="department" placeholder="Department"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Year</label>
+            <select class="form-input" name="year">
+              <option value="">Select Year</option>
+              <option>1st Year</option>
+              <option>2nd Year</option>
+              <option>3rd Year</option>
+              <option>4th Year</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input class="form-input" name="password" type="password" placeholder="Default: student123"/>
+          </div>
+        </div>
+        <button type="button" class="submit-btn" onclick="submitAddStudent()">Add Student</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Student Modal -->
+  <div id="edit-modal" class="modal-overlay" onclick="closeModal('edit-modal')">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3>✏️ Edit Student</h3>
+        <button class="modal-close" onclick="closeModal('edit-modal')">✕</button>
+      </div>
+      <form id="edit-form" class="modal-form">
+        <input type="hidden" name="student_id" id="edit-student-id"/>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Full Name *</label>
+            <input class="form-input" id="edit-name" name="name" required/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email *</label>
+            <input class="form-input" type="email" id="edit-email" name="email" required/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input class="form-input" id="edit-phone" name="phone"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Room Number</label>
+            <input class="form-input" id="edit-room" name="room"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <input class="form-input" id="edit-dept" name="department"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year</label>
+            <select class="form-input" id="edit-year" name="year">
+              <option value="">Select Year</option>
+              <option>1st Year</option>
+              <option>2nd Year</option>
+              <option>3rd Year</option>
+              <option>4th Year</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="submit-btn" onclick="submitEditStudent()">Save Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="warden-toast" class="toast"></div>
+
+  <style>
+    /* ── Notification Badge ───────────────────────────── */
+    .nav-item { position: relative; }
+    .notif-badge {
+      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+      background: var(--red); color: #fff;
+      font-size: 0.65rem; font-weight: 800;
+      min-width: 18px; height: 18px;
+      border-radius: 20px; padding: 0 5px;
+      display: inline-flex; align-items: center; justify-content: center;
+      animation: pulse-badge 2s ease-in-out infinite;
+    }
+    @keyframes pulse-badge {
+      0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+      50%      { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+    }
+    /* ── New Reg Alert Banner ─────────────────────────── */
+    .new-reg-alert {
+      display: flex; align-items: flex-start; gap: 14px;
+      background: rgba(6,182,212,0.08);
+      border: 1px solid rgba(6,182,212,0.35);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+    .new-reg-alert-icon { font-size: 1.4rem; flex-shrink: 0; }
+    .new-reg-alert strong { color: var(--cyan); font-size: 1.1rem; }
+    /* ── Self-Reg source pill ─────────────────────────── */
+    .pill-self { background: rgba(6,182,212,0.15); color: var(--cyan); }
+  </style>
+
+  <script>
+    // ── Section Navigation ──────────────────────────────────────
+    function showSection(name, el) {
+      document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+      document.getElementById('section-' + name).classList.add('active');
+      document.querySelectorAll('.nav-item').forEach(a => a.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    // ── Live Clock ──────────────────────────────────────────────
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-time').textContent = now.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    // ── Chart.js ────────────────────────────────────────────────
+    const chartData = {{ chart_data | safe }};
+    const ctx = document.getElementById('mealChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: chartData.map(d => d.date.slice(5)),
+        datasets: [
+          {
+            label: 'Breakfast',
+            data: chartData.map(d => d.morning),
+            backgroundColor: 'rgba(251,191,36,0.8)',
+            borderColor: '#f59e0b',
+            borderWidth: 2,
+            borderRadius: 6
+          },
+          {
+            label: 'Dinner',
+            data: chartData.map(d => d.night),
+            backgroundColor: 'rgba(99,102,241,0.8)',
+            borderColor: '#6366f1',
+            borderWidth: 2,
+            borderRadius: 6
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { labels: { color: '#94a3b8', font: { family: 'Inter' } } }
+        },
+        scales: {
+          x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+          y: { ticks: { color: '#64748b', stepSize: 1 }, grid: { color: 'rgba(255,255,255,0.08)' }, beginAtZero: true }
+        }
+      }
+    });
+
+    // ── Toast ───────────────────────────────────────────────────
+    function showToast(msg, ok=true) {
+      const t = document.getElementById('warden-toast');
+      t.textContent = msg;
+      t.className = 'toast ' + (ok ? 'toast-success' : 'toast-error') + ' show';
+      setTimeout(() => t.className = 'toast', 3000);
+    }
+
+    // ── Refresh Headcount ────────────────────────────────────
+    async function refreshHeadcount() {
+      const res = await fetch('/api/headcount');
+      const d   = await res.json();
+      document.getElementById('banner-morning').textContent  = d.morning_meals;
+      document.getElementById('banner-night').textContent    = d.night_meals;
+      document.getElementById('kpi-morning-att').textContent = d.morning_att;
+      document.getElementById('kpi-night-att').textContent   = d.night_att;
+      document.getElementById('kpi-night-meals').textContent = d.night_meals;
+      showToast('Head count refreshed!');
+    }
+    setInterval(refreshHeadcount, 30000);
+
+    // ── Load Self-Registered Students ────────────────────────
+    async function loadNewStudents() {
+      const tbody = document.getElementById('new-students-tbody');
+      const alert = document.getElementById('new-reg-alert');
+      const badge = document.getElementById('notif-badge');
+      try {
+        const res  = await fetch('/api/new_students');
+        const list = await res.json();
+
+        // Update badge
+        if (list.length > 0) {
+          badge.textContent = list.length;
+          badge.style.display = 'inline-flex';
+          alert.style.display = 'flex';
+          document.getElementById('new-reg-count').textContent = list.length;
+        } else {
+          badge.style.display = 'none';
+          alert.style.display = 'none';
+        }
+
+        // Render table
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" class="empty-cell">No self-registered students yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(s => `
+          <tr id="row-${s.student_id}">
+            <td><span class="id-badge">${s.student_id}</span></td>
+            <td><strong>${s.name}</strong></td>
+            <td>${s.email}</td>
+            <td>${s.phone || '—'}</td>
+            <td>${s.room_number || '—'}</td>
+            <td>${s.department || '—'}</td>
+            <td>${s.year || '—'}</td>
+            <td><span class="date-badge">${s.joined_date}</span></td>
+            <td><span class="pill pill-self">🌐 Self-Registered</span></td>
+          </tr>
+        `).join('');
+      } catch(e) {
+        tbody.innerHTML = '<tr><td colspan="9" class="empty-cell">Error loading data.</td></tr>';
+      }
+    }
+
+    // Load on page start + every 60s
+    loadNewStudents();
+    setInterval(loadNewStudents, 60000);
+
+    // ── Modals ──────────────────────────────────────────────────
+    function openAddModal() { document.getElementById('add-modal').classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openEditModal(id, name, email, phone, room, dept, year) {
+      document.getElementById('edit-student-id').value = id;
+      document.getElementById('edit-name').value  = name;
+      document.getElementById('edit-email').value = email;
+      document.getElementById('edit-phone').value = phone;
+      document.getElementById('edit-room').value  = room;
+      document.getElementById('edit-dept').value  = dept;
+      document.getElementById('edit-year').value  = year;
+      document.getElementById('edit-modal').classList.add('open');
+    }
+
+    async function submitAddStudent() {
+      const form = document.getElementById('add-form');
+      const data = Object.fromEntries(new FormData(form));
+      const res  = await fetch('/warden/students/add', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)
+      });
+      const j = await res.json();
+      showToast(j.message, j.success);
+      if (j.success) { closeModal('add-modal'); setTimeout(()=>location.reload(),1000); }
+    }
+
+    async function submitEditStudent() {
+      const form = document.getElementById('edit-form');
+      const data = Object.fromEntries(new FormData(form));
+      const res  = await fetch('/warden/students/update', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data)
+      });
+      const j = await res.json();
+      showToast(j.message, j.success);
+      if (j.success) { closeModal('edit-modal'); setTimeout(()=>location.reload(),1000); }
+    }
+
+    async function deleteStudent(id, name) {
+      if (!confirm(`Remove ${name} (${id}) from the hostel?`)) return;
+      const res = await fetch('/warden/students/delete', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({student_id:id})
+      });
+      const j = await res.json();
+      showToast(j.message, j.success);
+      if (j.success) { document.getElementById('row-'+id)?.remove(); }
+    }
+  </script>
+</body>
+</html>

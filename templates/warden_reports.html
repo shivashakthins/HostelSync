@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Reports – HostelSync</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+</head>
+<body class="dashboard-body warden-dashboard">
+  <aside class="sidebar warden-sidebar">
+    <div class="sidebar-logo">
+      <span>🏠</span>
+      <div>
+        <div class="sidebar-brand">HostelSync</div>
+        <div class="sidebar-role">Warden Panel</div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="/warden/dashboard" class="nav-item">
+        <span class="nav-icon">📊</span> Overview
+      </a>
+      <a href="/warden/dashboard#students" class="nav-item">
+        <span class="nav-icon">👥</span> Students
+      </a>
+      <a href="/warden/reports" class="nav-item active">
+        <span class="nav-icon">📃</span> Reports
+      </a>
+    </nav>
+    <a href="/warden/logout" class="logout-btn">🚪 Logout</a>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar">
+      <div>
+        <h2 class="page-title">Attendance Reports 📃</h2>
+        <p class="page-sub">Generate daily, weekly, or monthly reports</p>
+      </div>
+    </div>
+
+    <!-- Report Filter -->
+    <div class="report-filters">
+      <form method="GET" action="/warden/reports" class="filter-form">
+        <div class="filter-group">
+          <label class="form-label">Report Type</label>
+          <select name="type" class="form-input filter-input" onchange="this.form.submit()">
+            <option value="daily"   {% if report_type=='daily'   %}selected{% endif %}>Daily</option>
+            <option value="weekly"  {% if report_type=='weekly'  %}selected{% endif %}>Weekly</option>
+            <option value="monthly" {% if report_type=='monthly' %}selected{% endif %}>Monthly</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="form-label">Date</label>
+          <input type="date" name="date" class="form-input filter-input"
+                 value="{{ target_date }}" onchange="this.form.submit()"/>
+        </div>
+        <button type="submit" class="submit-btn filter-btn">Generate</button>
+      </form>
+    </div>
+
+    <!-- Meal Summary Banner -->
+    {% if headcount %}
+    <div class="meal-banner">
+      <div class="meal-banner-item morning-banner">
+        <div class="meal-b-icon">🍳</div>
+        <div>
+          <div class="meal-b-label">Total Breakfasts</div>
+          <div class="meal-b-count">{{ headcount.morning_count or 0 }}</div>
+        </div>
+      </div>
+      <div class="meal-banner-divider"></div>
+      <div class="meal-banner-item night-banner">
+        <div class="meal-b-icon">🌙</div>
+        <div>
+          <div class="meal-b-label">Total Dinners</div>
+          <div class="meal-b-count">{{ headcount.night_count or 0 }}</div>
+        </div>
+      </div>
+      <button class="refresh-btn" onclick="window.print()">🖨️ Print</button>
+    </div>
+    {% endif %}
+
+    <!-- Table -->
+    <div class="table-wrap">
+      {% if report_type == 'daily' %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Student</th><th>ID</th><th>Room</th><th>Dept</th>
+            <th>Morning</th><th>Breakfast</th><th>Night</th><th>Dinner</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td><strong>{{ r.name }}</strong></td>
+            <td><span class="id-badge">{{ r.student_id }}</span></td>
+            <td>{{ r.room_number or '—' }}</td>
+            <td>{{ r.department or '—' }}</td>
+            <td><span class="pill {% if r.morning_present %}pill-green{% else %}pill-red{% endif %}">{% if r.morning_present %}✓ {{ r.morning_time }}{% else %}Absent{% endif %}</span></td>
+            <td><span class="pill {% if r.morning_meal %}pill-blue{% else %}pill-gray{% endif %}">{% if r.morning_meal %}Had{% else %}—{% endif %}</span></td>
+            <td><span class="pill {% if r.night_present %}pill-green{% else %}pill-red{% endif %}">{% if r.night_present %}✓ {{ r.night_time }}{% else %}Absent{% endif %}</span></td>
+            <td><span class="pill {% if r.night_meal %}pill-blue{% else %}pill-gray{% endif %}">{% if r.night_meal %}Had{% else %}—{% endif %}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="empty-cell">No records for this date.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% elif report_type == 'weekly' %}
+      <table class="data-table">
+        <thead>
+          <tr><th>Student</th><th>ID</th><th>Days Present</th><th>Morning Sessions</th><th>Night Sessions</th></tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td><strong>{{ r.name }}</strong></td>
+            <td><span class="id-badge">{{ r.student_id }}</span></td>
+            <td><span class="pill pill-blue">{{ r.days_present or 0 }} / 7</span></td>
+            <td><span class="pill pill-green">{{ r.morning_total or 0 }}</span></td>
+            <td><span class="pill pill-purple">{{ r.night_total or 0 }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="empty-cell">No records for this week.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      {% elif report_type == 'monthly' %}
+      <table class="data-table">
+        <thead>
+          <tr><th>Student</th><th>ID</th><th>Dept</th><th>Morning Days</th><th>Night Days</th><th>Breakfasts</th><th>Dinners</th></tr>
+        </thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td><strong>{{ r.name }}</strong></td>
+            <td><span class="id-badge">{{ r.student_id }}</span></td>
+            <td>{{ r.department or '—' }}</td>
+            <td><span class="pill pill-green">{{ r.morning_total or 0 }}</span></td>
+            <td><span class="pill pill-blue">{{ r.night_total or 0 }}</span></td>
+            <td><span class="pill pill-orange">{{ r.morning_meals or 0 }}</span></td>
+            <td><span class="pill pill-purple">{{ r.night_meals or 0 }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="7" class="empty-cell">No records for this month.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+  </main>
+</body>
+</html>

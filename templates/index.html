@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>HostelSync – Attendance & Meal Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body class="landing-body">
+
+  <!-- Animated background -->
+  <div class="bg-orbs">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="landing-container">
+    <!-- Header -->
+    <div class="landing-header">
+      <div class="logo-wrap">
+        <div class="logo-icon">🏠</div>
+        <div>
+          <h1 class="logo-title">HostelSync</h1>
+          <p class="logo-sub">Digital Hostel Attendance and Mess Management System</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero -->
+    <div class="hero-section">
+      <div class="hero-badge">✨ Digital Hostel Management Platform</div>
+      <h2 class="hero-title">Seamless Hostel<br /><span class="gradient-text">Attendance Tracking</span></h2>
+      <p class="hero-desc">
+        Automate your hostel's daily attendance and meal head count with our secure,
+        real-time platform. Built for students and wardens alike.
+      </p>
+    </div>
+
+    <!-- Login Cards -->
+    <div class="role-cards">
+      <!-- Student Card -->
+      <div class="role-card student-card" onclick="window.location='/student/login'">
+        <div class="card-glow student-glow"></div>
+        <div class="card-icon-wrap student-icon-wrap">
+          <span class="card-icon">🎓</span>
+        </div>
+        <h3 class="card-title">Student Portal</h3>
+        <p class="card-desc">Mark your morning & night attendance, track meal preferences and view your personal
+          attendance history.</p>
+        <div class="card-features">
+          <span class="feature-badge">✓ Mark Attendance</span>
+          <span class="feature-badge">✓ Meal Preference</span>
+          <span class="feature-badge">✓ History</span>
+        </div>
+        <button class="card-btn student-btn">Login as Student →</button>
+      </div>
+
+      <!-- Warden Card -->
+      <div class="role-card warden-card" onclick="window.location='/warden/login'">
+        <div class="card-glow warden-glow"></div>
+        <div class="card-icon-wrap warden-icon-wrap">
+          <span class="card-icon">🛡️</span>
+        </div>
+        <h3 class="card-title">Warden Dashboard</h3>
+        <p class="card-desc">Manage students, view real-time meal head counts, generate daily/weekly/monthly attendance
+          reports.</p>
+        <div class="card-features">
+          <span class="feature-badge">✓ Live Head Count</span>
+          <span class="feature-badge">✓ Reports</span>
+          <span class="feature-badge">✓ Manage Students</span>
+        </div>
+        <button class="card-btn warden-btn">Login as Warden →</button>
+      </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+      <div class="stat-item">
+        <span class="stat-icon">📋</span>
+        <span class="stat-value">Real-time</span>
+        <span class="stat-label">Tracking</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-icon">🍽️</span>
+        <span class="stat-value">Daily</span>
+        <span class="stat-label">Meal Counts</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-icon">📊</span>
+        <span class="stat-value">Smart</span>
+        <span class="stat-label">Reports</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <span class="stat-icon">🔒</span>
+        <span class="stat-value">Secure</span>
+        <span class="stat-label">Auth</span>
+      </div>
+    </div>
+
+    <p class="landing-footer">© 2024 HostelSync · Demo Credentials: <strong>STU001 / student123</strong> &nbsp;|&nbsp;
+      Warden: <strong>admin / admin123</strong></p>
+  </div>
+
+  <script>
+    // Subtle tilt effect on cards
+    document.querySelectorAll('.role-card').forEach(card => {
+      card.addEventListener('mousemove', e => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+        card.style.transform = `perspective(800px) rotateY(${x / 30}deg) rotateX(${-y / 30}deg) translateY(-6px)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.transform = '';
+      });
+    });
+  </script>
+</body>
+
+</html>
